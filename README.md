@@ -2,7 +2,9 @@
 
 A courier is trapped in a time-folded vault and has to outrun the ghosts of their own past runs.
 
-**Play it here:** https://funmilolaadekojo13-eng.github.io/footsteps/
+## ▶ [Play Footsteps in your browser](https://funmilolaadekojo13-eng.github.io/footsteps/)
+
+Best on a laptop or desktop with a keyboard.
 
 Footsteps won second place at the Kingmakers Game Changers Fest 2026 (Lagos edition).
 
