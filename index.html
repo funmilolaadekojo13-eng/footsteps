@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FOOTSTEPS</title>
+  <meta name="description" content="A courier trapped in a time-folded vault who must outrun the ghosts of your own past runs.">
+  <meta property="og:title" content="FOOTSTEPS">
+  <meta property="og:description" content="A courier trapped in a time-folded vault who must outrun the ghosts of your own past runs.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+    #game-container {
+      position: relative;
+      background: #07090d;
+      box-shadow: 0 0 50px rgba(0, 0, 0, 0.95), 0 0 20px rgba(77, 216, 230, 0.08);
+      overflow: hidden;
+      border: 1px solid #1a2332;
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(7, 9, 13, 0.94);
+      color: #ffb63d;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      padding: 24px;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s ease;
+      backdrop-filter: blur(4px);
+    }
+    .overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+    .overlay-frame {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 660px;
+    }
+    .overlay h1 {
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: 0.32em;
+      color: #f2ede3;
+      margin-bottom: 8px;
+      text-shadow: 0 0 20px rgba(242, 237, 227, 0.25), 0 0 40px rgba(77, 216, 230, 0.15);
+    }
+    .overlay .subhead {
+      font-size: 11px;
+      color: #4dd8e6;
+      letter-spacing: 0.25em;
+      margin-bottom: 22px;
+      font-weight: 700;
+    }
+    .overlay .pitch {
+      font-size: 12px;
+      color: #b0c0d8;
+      letter-spacing: 0.16em;
+      margin-bottom: 22px;
+      line-height: 1.6;
+      max-width: 580px;
+    }
+    .overlay .rules-box {
+      border: 1px solid #1c2738;
+      background: linear-gradient(180deg, rgba(16, 22, 33, 0.85) 0%, rgba(10, 14, 22, 0.9) 100%);
+      padding: 18px 24px;
+      margin-bottom: 20px;
+      width: 100%;
+      border-radius: 2px;
+      box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.5);
+    }
+    .overlay .rule-line {
+      font-size: 11px;
+      color: #f2ede3;
+      line-height: 2.1;
+      letter-spacing: 0.12em;
+    }
+    .overlay .rule-line span {
+      color: #ffb63d;
+      font-weight: 700;
+    }
+    .overlay .controls-line {
+      font-size: 11px;
+      color: #ffb63d;
+      letter-spacing: 0.18em;
+      margin-bottom: 20px;
+      background: rgba(255, 182, 61, 0.08);
+      padding: 6px 16px;
+      border: 1px solid rgba(255, 182, 61, 0.2);
+    }
+    .overlay .prompt-line {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.25em;
+      color: #f2ede3;
+      animation: pulse-prompt 1.2s infinite ease-in-out;
+      margin-top: 4px;
+    }
+    .overlay .best-line {
+      font-size: 11px;
+      color: #4dd8e6;
+      letter-spacing: 0.18em;
+      margin-top: 14px;
+    }
+    .overlay .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 24px;
+      border: 1px solid #1c2738;
+      background: linear-gradient(180deg, rgba(16, 22, 33, 0.85) 0%, rgba(10, 14, 22, 0.9) 100%);
+      padding: 20px 28px;
+      margin-bottom: 22px;
+      width: 100%;
+      text-align: left;
+    }
+    .overlay .stat-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #92a4ba;
+      line-height: 1.9;
+      letter-spacing: 0.12em;
+      border-bottom: 1px dashed rgba(28, 39, 56, 0.6);
+      padding-bottom: 2px;
+    }
+    .overlay .stat-val {
+      color: #f2ede3;
+      font-weight: 700;
+    }
+    .overlay .rank-banner {
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffb63d;
+      letter-spacing: 0.22em;
+      margin-bottom: 16px;
+      padding: 6px 16px;
+      border: 1px solid #ffb63d;
+      background: rgba(255, 182, 61, 0.1);
+    }
+    @keyframes pulse-prompt {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.98); }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+
+    <div id="overlay-ready" class="overlay active">
+      <div class="overlay-frame">
+        <h1>FOOTSTEPS</h1>
+        <div class="subhead">TIME-FOLD VAULT &middot; PROTOCOL 0.8</div>
+        <div class="pitch">YOU ARE A COURIER TRAPPED IN A TIME-FOLDED VAULT. YOUR PAST HABITS MATERIALIZE TO HUNT YOU. MOVE DIFFERENTLY.</div>
+        <div class="rules-box">
+          <div class="rule-line">&bull; <span>COLLECT PARCELS</span> TO RECOVER FRAGMENTED DATA</div>
+          <div class="rule-line">&bull; EVERY <span>8 SECONDS</span>, YOUR LAST 8S REPLAYS AS A LETHAL GHOST</div>
+          <div class="rule-line">&bull; TOUCH A MATERIALIZED GHOST AND THE LOOP COLLAPSES</div>
+        </div>
+        <div class="controls-line">WASD / ARROWS &mdash; MOVE &middot; SHIFT &mdash; SPRINT &middot; M &mdash; MUTE</div>
+        <div class="prompt-line">PRESS ANY KEY TO RUN</div>
+        <div id="ready-best" class="best-line"></div>
+      </div>
+    </div>
+
+    <div id="overlay-dead" class="overlay">
+      <div class="overlay-frame">
+        <h1 style="color: #ffb63d;">CAUGHT BY YOUR OWN FOOTSTEPS</h1>
+        <div id="dead-rank" class="rank-banner">RANK: COURIER</div>
+        <div class="stats-grid">
+          <div class="stat-row">
+            <span>PARCELS</span>
+            <span id="dead-parcels" class="stat-val">0</span>
+          </div>
+          <div class="stat-row">
+            <span>SURVIVAL TIME</span>
+            <span id="dead-time" class="stat-val">0.0 S</span>
+          </div>
+          <div class="stat-row">
+            <span>DISTANCE</span>
+            <span id="dead-distance" class="stat-val">0 M</span>
+          </div>
+          <div class="stat-row">
+            <span>NEAR MISSES</span>
+            <span id="dead-near-misses" class="stat-val">0</span>
+          </div>
+          <div class="stat-row">
+            <span>GHOSTS EVADED</span>
+            <span id="dead-ghosts" class="stat-val">0</span>
+          </div>
+          <div class="stat-row">
+            <span>ALL-TIME BEST</span>
+            <span id="dead-best" class="stat-val" style="color:#4dd8e6;">0</span>
+          </div>
+        </div>
+        <div class="prompt-line">PRESS R, SPACE, OR ENTER TO RESTART</div>
+      </div>
+    </div>
+
+    <div id="overlay-escape" class="overlay">
+      <div class="overlay-frame">
+        <h1 style="color: #4dd8e6;">YOU ESCAPED THE VAULT</h1>
+        <div class="subhead">CHRONO-THRESHOLD REACHED (120.0S)</div>
+        <div class="pitch">THE TIMELINE FRACTURES OPEN. RUN CONTINUES INDEFINITELY.</div>
+        <div class="stats-grid">
+          <div class="stat-row">
+            <span>SURVIVED</span>
+            <span id="escape-time" class="stat-val">120.0 S</span>
+          </div>
+          <div class="stat-row">
+            <span>PARCELS</span>
+            <span id="escape-parcels" class="stat-val">0</span>
+          </div>
+          <div class="stat-row">
+            <span>DISTANCE</span>
+            <span id="escape-distance" class="stat-val">0 M</span>
+          </div>
+          <div class="stat-row">
+            <span>NEAR MISSES</span>
+            <span id="escape-near-misses" class="stat-val">0</span>
+          </div>
+          <div class="stat-row">
+            <span>GHOSTS</span>
+            <span id="escape-ghosts" class="stat-val">0</span>
+          </div>
+          <div class="stat-row">
+            <span>RECORD</span>
+            <span id="escape-best" class="stat-val" style="color:#4dd8e6;">0</span>
+          </div>
+        </div>
+        <div class="prompt-line">PRESS ANY KEY TO KEEP RUNNING</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const CONFIG = {
+      // World
+      ARENA_W: 960,
+      ARENA_H: 600,
+      WALL_INSET: 26,
+      COLOR_BG: '#07090d',
+      COLOR_GRID: '#101520',
+      GRID_STEP: 60,
+      COLOR_WALL: '#1c2431',
+
+      // Player
+      PLAYER_R: 11,
+      PLAYER_SPEED: 280,
+      PLAYER_COLOR: '#f2ede3',
+      PLAYER_RING: '#ffb63d',
+      TRAIL_LEN: 14,
+
+      // Sprint
+      SPRINT_ENABLED: true,
+      SPRINT_MULT: 1.5,
+      SPRINT_STAMINA_MAX: 2.0,
+      SPRINT_REGEN: 0.8,
+      SPRINT_LOCKOUT: 0.6,
+
+      // Ghosts
+      GHOST_INTERVAL: 8,
+      GHOST_MATERIALIZE: 1.2,
+      GHOST_R: 11,
+      RECORD_SAMPLE_MS: 33,
+      REPLAY_MODE: 'pingpong',
+      GHOST_CAP: 0,
+      GHOST_COLOR: '#4dd8e6',
+
+      // Parcels
+      PARCEL_R: 9,
+      PARCEL_ON_SCREEN: 1,
+      PARCEL_MIN_PLAYER_DIST: 130,
+      PARCEL_MIN_GHOST_DIST: 48,
+      PARCEL_BAIT_CANDIDATES: 7,
+      PICKUP_SLACK: 4,
+
+      // Scoring / Win / Lose
+      WIN_SURVIVE_TIME: 120,
+      LOSE_RULE: 'touch lethal ghost',
+      LS_KEY: 'footsteps_best_v1',
+
+      // Juice & Feedback
+      SHAKE_DEATH: 14,
+      SHAKE_DECAY: 60,
+      DEATH_PARTICLES: 26,
+      DEATH_P_SPEED_MIN: 60,
+      DEATH_P_SPEED_MAX: 320,
+      DEATH_P_LIFE_MIN: 0.4,
+      DEATH_P_LIFE_MAX: 0.9,
+      PICKUP_RING_MAX_R: 44,
+      PICKUP_RING_LIFE: 0.35,
+      PICKUP_SPARKS: 8,
+      PARCEL_PULSE_AMP: 0.12,
+      PARCEL_PULSE_PERIOD_MS: 280,
+      HINT_FADE_TIME: 6,
+
+      // Enhanced Visual & Environment Parameters
+      LANTERN_R: 190,
+      FOOTPRINT_LIFE: 4.5,
+      FOOTPRINT_STEP_DIST: 18,
+      NEAR_MISS_DIST: 35,
+      AMB_DUST_COUNT: 36,
+      HAZARD_STRIPE_WIDTH: 10,
+      CONDUIT_PULSE_SPEED: 160
+    };
+
+    // DOM Elements
+    const container = document.getElementById('game-container');
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const overlayReady = document.getElementById('overlay-ready');
+    const overlayDead = document.getElementById('overlay-dead');
+    const overlayEscape = document.getElementById('overlay-escape');
+
+    const readyBestEl = document.getElementById('ready-best');
+    const deadParcelsEl = document.getElementById('dead-parcels');
+    const deadTimeEl = document.getElementById('dead-time');
+    const deadDistanceEl = document.getElementById('dead-distance');
+    const deadNearMissesEl = document.getElementById('dead-near-misses');
+    const deadGhostsEl = document.getElementById('dead-ghosts');
+    const deadBestEl = document.getElementById('dead-best');
+    const deadRankEl = document.getElementById('dead-rank');
+
+    const escapeTimeEl = document.getElementById('escape-time');
+    const escapeParcelsEl = document.getElementById('escape-parcels');
+    const escapeDistanceEl = document.getElementById('escape-distance');
+    const escapeNearMissesEl = document.getElementById('escape-near-misses');
+    const escapeGhostsEl = document.getElementById('escape-ghosts');
+    const escapeBestEl = document.getElementById('escape-best');
+
+    // Web Audio System
+    let audioCtx = null;
+    let masterGain = null;
+    let isMuted = false;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.setValueAtTime(isMuted ? 0 : 0.5, audioCtx.currentTime);
+          masterGain.connect(audioCtx.destination);
+        }
+      } else if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      if (masterGain && audioCtx) {
+        masterGain.gain.setValueAtTime(isMuted ? 0 : 0.5, audioCtx.currentTime);
+      }
+    }
+
+    function playSfxRunStart() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc1 = audioCtx.createOscillator();
+      const g1 = audioCtx.createGain();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(440, now);
+      osc1.frequency.exponentialRampToValueAtTime(660, now + 0.15);
+      g1.gain.setValueAtTime(0.3, now);
+      g1.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc1.connect(g1);
+      g1.connect(masterGain);
+      osc1.start(now);
+      osc1.stop(now + 0.15);
+
+      const osc2 = audioCtx.createOscillator();
+      const g2 = audioCtx.createGain();
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(660, now + 0.08);
+      osc2.frequency.exponentialRampToValueAtTime(880, now + 0.08 + 0.15);
+      g2.gain.setValueAtTime(0.3, now + 0.08);
+      g2.gain.exponentialRampToValueAtTime(0.001, now + 0.08 + 0.15);
+      osc2.connect(g2);
+      g2.connect(masterGain);
+      osc2.start(now + 0.08);
+      osc2.stop(now + 0.08 + 0.15);
+    }
+
+    function playSfxPickup() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc1 = audioCtx.createOscillator();
+      const g1 = audioCtx.createGain();
+      osc1.type = 'triangle';
+      osc1.frequency.setValueAtTime(660, now);
+      osc1.frequency.exponentialRampToValueAtTime(990, now + 0.12);
+      g1.gain.setValueAtTime(0.3, now);
+      g1.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc1.connect(g1);
+      g1.connect(masterGain);
+      osc1.start(now);
+      osc1.stop(now + 0.12);
+
+      const osc2 = audioCtx.createOscillator();
+      const g2 = audioCtx.createGain();
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(990, now + 0.05);
+      osc2.frequency.exponentialRampToValueAtTime(1320, now + 0.05 + 0.08);
+      g2.gain.setValueAtTime(0.25, now + 0.05);
+      g2.gain.exponentialRampToValueAtTime(0.001, now + 0.05 + 0.08);
+      osc2.connect(g2);
+      g2.connect(masterGain);
+      osc2.start(now + 0.05);
+      osc2.stop(now + 0.05 + 0.08);
+    }
+
+    function playSfxGhostMaterialize() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.linearRampToValueAtTime(470, now + 0.18);
+      g.gain.setValueAtTime(0.06, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.18);
+    }
+
+    function playSfxDeath() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.exponentialRampToValueAtTime(40, now + 0.5);
+      g.gain.setValueAtTime(0.18, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.5);
+    }
+
+    function playSfxEscape() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const notes = [440, 554.37, 659.25, 880];
+      const step = 0.4 / notes.length;
+      notes.forEach((freq, idx) => {
+        const t = now + idx * step;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.2, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + step * 1.2);
+        osc.connect(g);
+        g.connect(masterGain);
+        osc.start(t);
+        osc.stop(t + step * 1.2);
+      });
+    }
+
+    function playSfxNearMiss() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, now);
+      osc.frequency.exponentialRampToValueAtTime(1320, now + 0.06);
+      g.gain.setValueAtTime(0.08, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.06);
+    }
+
+    // State Variables
+    let state = 'ready'; // 'ready' | 'playing' | 'dead' | 'escape'
+    let bestScore = 0;
+
+    try {
+      const saved = localStorage.getItem(CONFIG.LS_KEY);
+      if (saved !== null) {
+        const parsed = parseInt(saved, 10);
+        if (!isNaN(parsed) && parsed >= 0) bestScore = parsed;
+      }
+    } catch (_) {}
+
+    const player = {
+      x: CONFIG.ARENA_W / 2,
+      y: CONFIG.ARENA_H / 2,
+      lastFootstepX: CONFIG.ARENA_W / 2,
+      lastFootstepY: CONFIG.ARENA_H / 2,
+      footstepSide: 1
+    };
+
+    let playerTrail = [];
+    let recordBuffer = [];
+    let recordTimerMs = 0;
+
+    let sprintStamina = CONFIG.SPRINT_STAMINA_MAX;
+    let isSprintLockedOut = false;
+    let sprintLockoutTimer = 0;
+    let isSprinting = false;
+
+    let ghosts = [];
+    let ghostCountdown = CONFIG.GHOST_INTERVAL;
+
+    let parcel = null;
+    let parcelsCollected = 0;
+    let survivalTime = 0;
+    let hasEscaped = false;
+
+    // Enhanced Stats
+    let distanceTraveledPx = 0;
+    let totalSprintTime = 0;
+    let nearMissCount = 0;
+    let nearMissCooldown = 0;
+    let activeNearMissFlash = 0;
+
+    // Environmental Visual Elements
+    let footprints = []; // { x, y, angle, side, life, maxLife, isGhost }
+    let dustMotes = [];  // { x, y, vx, vy, size, alpha }
+    let floatingTexts = []; // { x, y, text, color, life, maxLife }
+    let shakeAmount = 0;
+    let rings = [];
+    let sparks = [];
+    let deathParticles = [];
+
+    // Pre-seed dust motes in the vault air
+    for (let i = 0; i < CONFIG.AMB_DUST_COUNT; i++) {
+      dustMotes.push({
+        x: Math.random() * CONFIG.ARENA_W,
+        y: Math.random() * CONFIG.ARENA_H,
+        vx: (Math.random() - 0.5) * 12,
+        vy: (Math.random() - 0.5) * 8 - 4,
+        size: 0.8 + Math.random() * 1.6,
+        alpha: 0.2 + Math.random() * 0.4
+      });
+    }
+
+    const keys = {};
+
+    function getCourierRank(parcels, time) {
+      if (time >= 120) return 'RANK: CHRONO ESCAPEE';
+      if (parcels >= 20) return 'RANK: PARADOX WEAVER';
+      if (parcels >= 14) return 'RANK: TEMPORAL VANGUARD';
+      if (parcels >= 8) return 'RANK: TIME RUNNER';
+      if (parcels >= 4) return 'RANK: VAULT COURIER';
+      return 'RANK: VAULT CADET';
+    }
+
+    function updateBestDisplay() {
+      if (bestScore > 0) {
+        readyBestEl.textContent = 'ALL-TIME BEST: ' + bestScore + ' PARCELS';
+      } else {
+        readyBestEl.textContent = '';
+      }
+    }
+    updateBestDisplay();
+
+    function showOverlay(which) {
+      overlayReady.classList.toggle('active', which === 'ready');
+      overlayDead.classList.toggle('active', which === 'dead');
+      overlayEscape.classList.toggle('active', which === 'escape');
+    }
+
+    function hideAllOverlays() {
+      overlayReady.classList.remove('active');
+      overlayDead.classList.remove('active');
+      overlayEscape.classList.remove('active');
+    }
+
+    function spawnParcel() {
+      const margin = CONFIG.WALL_INSET + 50;
+      const minX = margin;
+      const maxX = CONFIG.ARENA_W - margin;
+      const minY = margin;
+      const maxY = CONFIG.ARENA_H - margin;
+
+      const lethalGhosts = ghosts.filter(g => g.age >= CONFIG.GHOST_MATERIALIZE);
+
+      function randomCandidate() {
+        return {
+          x: minX + Math.random() * (maxX - minX),
+          y: minY + Math.random() * (maxY - minY)
+        };
+      }
+
+      const candidates = [];
+      for (let i = 0; i < CONFIG.PARCEL_BAIT_CANDIDATES; i++) {
+        candidates.push(randomCandidate());
+      }
+
+      const survivors = candidates.filter(c => {
+        const distToP = Math.hypot(c.x - player.x, c.y - player.y);
+        if (distToP < CONFIG.PARCEL_MIN_PLAYER_DIST) return false;
+        for (const g of lethalGhosts) {
+          const distToG = Math.hypot(c.x - g.x, c.y - g.y);
+          if (distToG < CONFIG.PARCEL_MIN_GHOST_DIST) return false;
+        }
+        return true;
+      });
+
+      if (survivors.length > 0) {
+        if (lethalGhosts.length > 0) {
+          let bestCandidate = survivors[0];
+          let minNearestDist = Infinity;
+          for (const c of survivors) {
+            let nearestGDist = Infinity;
+            for (const g of lethalGhosts) {
+              const d = Math.hypot(c.x - g.x, c.y - g.y);
+              if (d < nearestGDist) nearestGDist = d;
+            }
+            if (nearestGDist < minNearestDist) {
+              minNearestDist = nearestGDist;
+              bestCandidate = c;
+            }
+          }
+          parcel = { x: bestCandidate.x, y: bestCandidate.y };
+          return;
+        } else {
+          const chosen = survivors[Math.floor(Math.random() * survivors.length)];
+          parcel = { x: chosen.x, y: chosen.y };
+          return;
+        }
+      }
+
+      // Fallback 1: Redo ignoring ghost filter
+      const fallbackCandidates = [];
+      for (let i = 0; i < CONFIG.PARCEL_BAIT_CANDIDATES; i++) {
+        fallbackCandidates.push(randomCandidate());
+      }
+      const fallbackSurvivors = fallbackCandidates.filter(c => {
+        return Math.hypot(c.x - player.x, c.y - player.y) >= CONFIG.PARCEL_MIN_PLAYER_DIST;
+      });
+
+      if (fallbackSurvivors.length > 0) {
+        if (lethalGhosts.length > 0) {
+          let bestCandidate = fallbackSurvivors[0];
+          let minNearestDist = Infinity;
+          for (const c of fallbackSurvivors) {
+            let nearestGDist = Infinity;
+            for (const g of lethalGhosts) {
+              const d = Math.hypot(c.x - g.x, c.y - g.y);
+              if (d < nearestGDist) nearestGDist = d;
+            }
+            if (nearestGDist < minNearestDist) {
+              minNearestDist = nearestGDist;
+              bestCandidate = c;
+            }
+          }
+          parcel = { x: bestCandidate.x, y: bestCandidate.y };
+          return;
+        } else {
+          const chosen = fallbackSurvivors[Math.floor(Math.random() * fallbackSurvivors.length)];
+          parcel = { x: chosen.x, y: chosen.y };
+          return;
+        }
+      }
+
+      // Fallback 2: Arena top-center
+      parcel = {
+        x: CONFIG.ARENA_W / 2,
+        y: CONFIG.WALL_INSET + 50
+      };
+    }
+
+    function spawnRing(x, y, rMax, life, color) {
+      rings.push({
+        x: x,
+        y: y,
+        r0: 0,
+        rMax: rMax,
+        life: life,
+        maxLife: life,
+        color: color
+      });
+    }
+
+    function spawnPickupSparks(x, y) {
+      for (let i = 0; i < CONFIG.PICKUP_SPARKS; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 70 + Math.random() * 150;
+        sparks.push({
+          x: x,
+          y: y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0.35,
+          maxLife: 0.35,
+          color: '#ffb63d'
+        });
+      }
+    }
+
+    function spawnDeathParticles(x, y) {
+      const colors = [CONFIG.PLAYER_COLOR, CONFIG.PLAYER_RING, CONFIG.GHOST_COLOR, '#ffffff'];
+      for (let i = 0; i < CONFIG.DEATH_PARTICLES; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = CONFIG.DEATH_P_SPEED_MIN + Math.random() * (CONFIG.DEATH_P_SPEED_MAX - CONFIG.DEATH_P_SPEED_MIN);
+        const life = CONFIG.DEATH_P_LIFE_MIN + Math.random() * (CONFIG.DEATH_P_LIFE_MAX - CONFIG.DEATH_P_LIFE_MIN);
+        deathParticles.push({
+          x: x,
+          y: y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: life,
+          maxLife: life,
+          color: colors[i % colors.length]
+        });
+      }
+    }
+
+    function addFloatingText(x, y, text, color) {
+      floatingTexts.push({
+        x: x,
+        y: y,
+        text: text,
+        color: color,
+        life: 0.8,
+        maxLife: 0.8
+      });
+    }
+
+    function addFootstep(x, y, angle, side, isGhost) {
+      footprints.push({
+        x: x,
+        y: y,
+        angle: angle,
+        side: side,
+        life: CONFIG.FOOTPRINT_LIFE,
+        maxLife: CONFIG.FOOTPRINT_LIFE,
+        isGhost: isGhost
+      });
+      if (footprints.length > 220) {
+        footprints.shift();
+      }
+    }
+
+    function killPlayer() {
+      state = 'dead';
+      playSfxDeath();
+      shakeAmount = CONFIG.SHAKE_DEATH;
+      spawnDeathParticles(player.x, player.y);
+
+      if (parcelsCollected > bestScore) {
+        bestScore = parcelsCollected;
+        try {
+          localStorage.setItem(CONFIG.LS_KEY, String(bestScore));
+        } catch (_) {}
+      }
+
+      const distM = Math.round(distanceTraveledPx / 40);
+      deadParcelsEl.textContent = String(parcelsCollected);
+      deadTimeEl.textContent = survivalTime.toFixed(1) + ' S';
+      deadDistanceEl.textContent = distM + ' M';
+      deadNearMissesEl.textContent = String(nearMissCount);
+      deadGhostsEl.textContent = String(ghosts.length);
+      deadBestEl.textContent = String(bestScore);
+      deadRankEl.textContent = getCourierRank(parcelsCollected, survivalTime);
+      showOverlay('dead');
+    }
+
+    function startRun() {
+      resetGame();
+      playSfxRunStart();
+    }
+
+    function resetGame() {
+      player.x = CONFIG.ARENA_W / 2;
+      player.y = CONFIG.ARENA_H / 2;
+      player.lastFootstepX = player.x;
+      player.lastFootstepY = player.y;
+      player.footstepSide = 1;
+
+      playerTrail = [];
+      recordBuffer = [{ x: player.x, y: player.y }];
+      recordTimerMs = 0;
+
+      sprintStamina = CONFIG.SPRINT_STAMINA_MAX;
+      isSprintLockedOut = false;
+      sprintLockoutTimer = 0;
+      isSprinting = false;
+
+      ghosts = [];
+      ghostCountdown = CONFIG.GHOST_INTERVAL;
+
+      parcelsCollected = 0;
+      survivalTime = 0;
+      hasEscaped = false;
+
+      distanceTraveledPx = 0;
+      totalSprintTime = 0;
+      nearMissCount = 0;
+      nearMissCooldown = 0;
+      activeNearMissFlash = 0;
+
+      shakeAmount = 0;
+      rings = [];
+      sparks = [];
+      deathParticles = [];
+      footprints = [];
+      floatingTexts = [];
+
+      for (const k in keys) {
+        keys[k] = false;
+      }
+
+      spawnParcel();
+      state = 'playing';
+      hideAllOverlays();
+    }
+
+    // Input Listeners
+    window.addEventListener('keydown', function (e) {
+      ensureAudio();
+
+      if (e.key === 'm' || e.key === 'M') {
+        toggleMute();
+        return;
+      }
+
+      if (state === 'ready') {
+        startRun();
+        return;
+      }
+
+      if (state === 'dead') {
+        if (e.key === 'r' || e.key === 'R' || e.key === ' ' || e.key === 'Enter') {
+          resetGame();
+          playSfxRunStart();
+        }
+        return;
+      }
+
+      if (state === 'escape') {
+        state = 'playing';
+        hideAllOverlays();
+        return;
+      }
+
+      if (state === 'playing') {
+        keys[e.code] = true;
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+          e.preventDefault();
+        }
+      }
+    });
+
+    window.addEventListener('keyup', function (e) {
+      if (state === 'playing') {
+        keys[e.code] = false;
+      }
+    });
+
+    window.addEventListener('blur', function () {
+      for (const k in keys) {
+        keys[k] = false;
+      }
+    });
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        for (const k in keys) {
+          keys[k] = false;
+        }
+      }
+    });
+
+    // Resize Handler
+    function handleResize() {
+      const windowW = window.innerWidth;
+      const windowH = window.innerHeight;
+      let scale = Math.min(windowW / CONFIG.ARENA_W, windowH / CONFIG.ARENA_H);
+      if (scale < 0.3) scale = 0.3;
+
+      const cssW = Math.floor(CONFIG.ARENA_W * scale);
+      const cssH = Math.floor(CONFIG.ARENA_H * scale);
+
+      container.style.width = cssW + 'px';
+      container.style.height = cssH + 'px';
+
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.floor(CONFIG.ARENA_W * dpr);
+      canvas.height = Math.floor(CONFIG.ARENA_H * dpr);
+    }
+    window.addEventListener('resize', handleResize);
+    handleResize();
+
+    // Game Update Loop
+    let lastTime = performance.now();
+
+    function update(dt) {
+      if (state !== 'playing') {
+        if (shakeAmount > 0) {
+          shakeAmount = Math.max(0, shakeAmount - CONFIG.SHAKE_DECAY * dt);
+        }
+        for (let i = deathParticles.length - 1; i >= 0; i--) {
+          const p = deathParticles[i];
+          const drag = Math.exp(-2.5 * dt);
+          p.vx *= drag;
+          p.vy *= drag;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) deathParticles.splice(i, 1);
+        }
+        return;
+      }
+
+      survivalTime += dt;
+      if (nearMissCooldown > 0) nearMissCooldown -= dt;
+      if (activeNearMissFlash > 0) activeNearMissFlash -= dt;
+
+      // Escape Check
+      if (survivalTime >= CONFIG.WIN_SURVIVE_TIME && !hasEscaped) {
+        hasEscaped = true;
+        state = 'escape';
+        playSfxEscape();
+        const distM = Math.round(distanceTraveledPx / 40);
+        escapeTimeEl.textContent = survivalTime.toFixed(1) + ' S';
+        escapeParcelsEl.textContent = String(parcelsCollected);
+        escapeDistanceEl.textContent = distM + ' M';
+        escapeNearMissesEl.textContent = String(nearMissCount);
+        escapeGhostsEl.textContent = String(ghosts.length);
+        escapeBestEl.textContent = String(bestScore);
+        showOverlay('escape');
+        return;
+      }
+
+      // Movement Input
+      let dx = 0;
+      let dy = 0;
+      if (keys['KeyA'] || keys['ArrowLeft']) dx -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) dx += 1;
+      if (keys['KeyW'] || keys['ArrowUp']) dy -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) dy += 1;
+
+      // Sprint Logic
+      const isShiftHeld = !!(keys['ShiftLeft'] || keys['ShiftRight']);
+      if (CONFIG.SPRINT_ENABLED) {
+        if (isShiftHeld && sprintStamina > 0 && !isSprintLockedOut) {
+          isSprinting = true;
+          totalSprintTime += dt;
+          sprintStamina -= 1.0 * dt;
+          if (sprintStamina <= 0) {
+            sprintStamina = 0;
+            isSprinting = false;
+            isSprintLockedOut = true;
+            sprintLockoutTimer = CONFIG.SPRINT_LOCKOUT;
+          }
+        } else {
+          isSprinting = false;
+          if (isSprintLockedOut) {
+            sprintLockoutTimer -= dt;
+            if (sprintLockoutTimer <= 0) {
+              isSprintLockedOut = false;
+            }
+          }
+          sprintStamina = Math.min(CONFIG.SPRINT_STAMINA_MAX, sprintStamina + CONFIG.SPRINT_REGEN * dt);
+        }
+      }
+
+      // Player Movement
+      const speed = CONFIG.PLAYER_SPEED * (isSprinting ? CONFIG.SPRINT_MULT : 1.0);
+      const inputLen = Math.hypot(dx, dy);
+      if (inputLen > 0) {
+        dx /= inputLen;
+        dy /= inputLen;
+        const moveDist = speed * dt;
+        player.x += dx * moveDist;
+        player.y += dy * moveDist;
+        distanceTraveledPx += moveDist;
+
+        // Footprint Generation
+        const distSinceFoot = Math.hypot(player.x - player.lastFootstepX, player.y - player.lastFootstepY);
+        if (distSinceFoot >= CONFIG.FOOTPRINT_STEP_DIST) {
+          const moveAngle = Math.atan2(dy, dx);
+          const perpAngle = moveAngle + Math.PI / 2;
+          const offsetDist = 5 * player.footstepSide;
+          const fx = player.x + Math.cos(perpAngle) * offsetDist;
+          const fy = player.y + Math.sin(perpAngle) * offsetDist;
+          addFootstep(fx, fy, moveAngle, player.footstepSide, false);
+
+          player.lastFootstepX = player.x;
+          player.lastFootstepY = player.y;
+          player.footstepSide = -player.footstepSide;
+        }
+      }
+
+      // Clamp Arena Bounds
+      const minX = CONFIG.WALL_INSET + CONFIG.PLAYER_R;
+      const maxX = CONFIG.ARENA_W - CONFIG.WALL_INSET - CONFIG.PLAYER_R;
+      const minY = CONFIG.WALL_INSET + CONFIG.PLAYER_R;
+      const maxY = CONFIG.ARENA_H - CONFIG.WALL_INSET - CONFIG.PLAYER_R;
+      player.x = Math.max(minX, Math.min(maxX, player.x));
+      player.y = Math.max(minY, Math.min(maxY, player.y));
+
+      // Player Motion Trail
+      playerTrail.push({ x: player.x, y: player.y });
+      if (playerTrail.length > CONFIG.TRAIL_LEN) {
+        playerTrail.shift();
+      }
+
+      // Recording Buffer
+      recordTimerMs += dt * 1000;
+      while (recordTimerMs >= CONFIG.RECORD_SAMPLE_MS) {
+        recordTimerMs -= CONFIG.RECORD_SAMPLE_MS;
+        recordBuffer.push({ x: player.x, y: player.y });
+        if (recordBuffer.length > 260) {
+          recordBuffer.shift();
+        }
+      }
+
+      // Ghost Spawn
+      ghostCountdown -= dt;
+      if (ghostCountdown <= 0) {
+        if (recordBuffer.length < 2) {
+          ghostCountdown = 1.0;
+        } else {
+          ghostCountdown = CONFIG.GHOST_INTERVAL;
+          const ghostPath = recordBuffer.map(pt => ({ x: pt.x, y: pt.y }));
+          const newGhost = {
+            path: ghostPath,
+            t: 0,
+            dir: 1,
+            age: 0,
+            x: ghostPath[0].x,
+            y: ghostPath[0].y,
+            lastX: ghostPath[0].x,
+            lastY: ghostPath[0].y
+          };
+          ghosts.push(newGhost);
+          if (CONFIG.GHOST_CAP > 0 && ghosts.length > CONFIG.GHOST_CAP) {
+            ghosts.shift();
+          }
+          playSfxGhostMaterialize();
+          spawnRing(ghostPath[0].x, ghostPath[0].y, 44, 0.5, CONFIG.GHOST_COLOR);
+          addFloatingText(ghostPath[0].x, ghostPath[0].y - 14, 'ECHO SPAWNED', CONFIG.GHOST_COLOR);
+        }
+      }
+
+      // Ghost Replay
+      const sampleRate = 1000 / CONFIG.RECORD_SAMPLE_MS;
+      for (let i = 0; i < ghosts.length; i++) {
+        const g = ghosts[i];
+        g.age += dt;
+        const N = g.path.length;
+        if (N <= 1) {
+          g.x = g.path[0].x;
+          g.y = g.path[0].y;
+          continue;
+        }
+
+        g.t += dt * sampleRate * g.dir;
+        if (g.t >= N - 1) {
+          g.t = Math.max(0, 2 * (N - 1) - g.t);
+          g.dir = -1;
+        } else if (g.t <= 0) {
+          g.t = Math.min(N - 1, -g.t);
+          g.dir = 1;
+        }
+
+        const idx = Math.floor(g.t);
+        const i0 = Math.max(0, Math.min(N - 1, idx));
+        const i1 = Math.max(0, Math.min(N - 1, idx + 1));
+        const frac = g.t - idx;
+        const nx = g.path[i0].x + (g.path[i1].x - g.path[i0].x) * frac;
+        const ny = g.path[i0].y + (g.path[i1].y - g.path[i0].y) * frac;
+
+        // Ghost footprint emission
+        const ghostDist = Math.hypot(nx - g.lastX, ny - g.lastY);
+        if (ghostDist >= CONFIG.FOOTPRINT_STEP_DIST * 1.4) {
+          const gAngle = Math.atan2(ny - g.lastY, nx - g.lastX);
+          addFootstep(nx, ny, gAngle, 0, true);
+          g.lastX = nx;
+          g.lastY = ny;
+        }
+
+        g.x = nx;
+        g.y = ny;
+      }
+
+      // Collision Check & Near-Miss Tracking
+      for (let i = 0; i < ghosts.length; i++) {
+        const g = ghosts[i];
+        if (g.age >= CONFIG.GHOST_MATERIALIZE) {
+          const hitDist = CONFIG.PLAYER_R + CONFIG.GHOST_R;
+          const dist = Math.hypot(player.x - g.x, player.y - g.y);
+          if (dist <= hitDist) {
+            killPlayer();
+            return;
+          } else if (dist <= hitDist + CONFIG.NEAR_MISS_DIST && nearMissCooldown <= 0) {
+            nearMissCount++;
+            nearMissCooldown = 1.0;
+            activeNearMissFlash = 0.3;
+            playSfxNearMiss();
+            addFloatingText(player.x, player.y - 18, 'NEAR MISS!', '#4dd8e6');
+          }
+        }
+      }
+
+      // Parcel Pickup
+      if (parcel) {
+        const pickupDist = CONFIG.PLAYER_R + CONFIG.PARCEL_R + CONFIG.PICKUP_SLACK;
+        const pDistSq = (player.x - parcel.x) ** 2 + (player.y - parcel.y) ** 2;
+        if (pDistSq <= pickupDist * pickupDist) {
+          parcelsCollected++;
+          if (parcelsCollected > bestScore) {
+            bestScore = parcelsCollected;
+            try {
+              localStorage.setItem(CONFIG.LS_KEY, String(bestScore));
+            } catch (_) {}
+          }
+          playSfxPickup();
+          spawnRing(parcel.x, parcel.y, CONFIG.PICKUP_RING_MAX_R, CONFIG.PICKUP_RING_LIFE, '#ffb63d');
+          spawnPickupSparks(parcel.x, parcel.y);
+          addFloatingText(parcel.x, parcel.y - 16, '+1 PARCEL', '#ffb63d');
+          spawnParcel();
+        }
+      }
+
+      // Environmental Dust Simulation
+      for (let i = 0; i < dustMotes.length; i++) {
+        const d = dustMotes[i];
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        if (d.x < 0) d.x = CONFIG.ARENA_W;
+        if (d.x > CONFIG.ARENA_W) d.x = 0;
+        if (d.y < 0) d.y = CONFIG.ARENA_H;
+        if (d.y > CONFIG.ARENA_H) d.y = 0;
+      }
+
+      // Footprints Aging
+      for (let i = footprints.length - 1; i >= 0; i--) {
+        const f = footprints[i];
+        f.life -= dt;
+        if (f.life <= 0) footprints.splice(i, 1);
+      }
+
+      // Floating Texts
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 24 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+
+      // Screen Shake
+      if (shakeAmount > 0) {
+        shakeAmount = Math.max(0, shakeAmount - CONFIG.SHAKE_DECAY * dt);
+      }
+
+      // Rings
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const r = rings[i];
+        r.life -= dt;
+        if (r.life <= 0) rings.splice(i, 1);
+      }
+
+      // Sparks
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.life -= dt;
+        if (s.life <= 0) sparks.splice(i, 1);
+      }
+    }
+
+    // Realistic Vault Environment Rendering
+    function renderEnvironment(ctx, nowMs) {
+      // 1. Base Dark Steel Deck
+      ctx.fillStyle = CONFIG.COLOR_BG;
+      ctx.fillRect(0, 0, CONFIG.ARENA_W, CONFIG.ARENA_H);
+
+      const inX = CONFIG.WALL_INSET;
+      const inY = CONFIG.WALL_INSET;
+      const inW = CONFIG.ARENA_W - inX * 2;
+      const inH = CONFIG.ARENA_H - inY * 2;
+
+      // 2. Heavy Floor Plates with Rivets
+      const cols = Math.floor(inW / CONFIG.GRID_STEP);
+      const rows = Math.floor(inH / CONFIG.GRID_STEP);
+
+      for (let c = 0; c < cols; c++) {
+        for (let r = 0; r < rows; r++) {
+          const px = inX + c * CONFIG.GRID_STEP;
+          const py = inY + r * CONFIG.GRID_STEP;
+          const isAlt = (c + r) % 2 === 0;
+
+          // Metal plate fill
+          ctx.fillStyle = isAlt ? '#0a0d14' : '#0c1018';
+          ctx.fillRect(px + 1, py + 1, CONFIG.GRID_STEP - 2, CONFIG.GRID_STEP - 2);
+
+          // Subterranean Heat Vent on select tiles
+          if ((c === 3 && r === 2) || (c === 11 && r === 6) || (c === 7 && r === 4)) {
+            const ventPulse = 0.5 + 0.5 * Math.sin(nowMs / 450 + c);
+            ctx.fillStyle = 'rgba(255, 140, 40, ' + (0.12 + 0.18 * ventPulse) + ')';
+            ctx.fillRect(px + 6, py + 6, CONFIG.GRID_STEP - 12, CONFIG.GRID_STEP - 12);
+
+            // Vent Slits
+            ctx.strokeStyle = '#181210';
+            ctx.lineWidth = 1.5;
+            for (let s = 10; s < CONFIG.GRID_STEP - 10; s += 6) {
+              ctx.beginPath();
+              ctx.moveTo(px + 8, py + s);
+              ctx.lineTo(px + CONFIG.GRID_STEP - 8, py + s);
+              ctx.stroke();
+            }
+          }
+
+          // Corner Rivets on metal panels
+          ctx.fillStyle = '#1e2638';
+          ctx.fillRect(px + 3, py + 3, 2, 2);
+          ctx.fillRect(px + CONFIG.GRID_STEP - 5, py + 3, 2, 2);
+          ctx.fillRect(px + 3, py + CONFIG.GRID_STEP - 5, 2, 2);
+          ctx.fillRect(px + CONFIG.GRID_STEP - 5, py + CONFIG.GRID_STEP - 5, 2, 2);
+        }
+      }
+
+      // 3. Floor Seams / Grid Lines
+      ctx.strokeStyle = CONFIG.COLOR_GRID;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = inX; x <= inX + inW; x += CONFIG.GRID_STEP) {
+        ctx.moveTo(x, inY);
+        ctx.lineTo(x, inY + inH);
+      }
+      for (let y = inY; y <= inY + inH; y += CONFIG.GRID_STEP) {
+        ctx.moveTo(inX, y);
+        ctx.lineTo(inX + inW, y);
+      }
+      ctx.stroke();
+
+      // 4. Perimeter Industrial Hazard Border (45 deg Black & Amber Chevrons)
+      ctx.save();
+      const stripeW = CONFIG.HAZARD_STRIPE_WIDTH;
+      // Top & Bottom hazard lanes
+      for (let i = 0; i < CONFIG.ARENA_W; i += stripeW * 2) {
+        ctx.fillStyle = '#0a0d14';
+        ctx.fillRect(i, 0, stripeW, inY);
+        ctx.fillRect(i, CONFIG.ARENA_H - inY, stripeW, inY);
+        ctx.fillStyle = '#2b2110';
+        ctx.fillRect(i + stripeW, 0, stripeW, inY);
+        ctx.fillRect(i + stripeW, CONFIG.ARENA_H - inY, stripeW, inY);
+      }
+      // Left & Right hazard lanes
+      for (let j = 0; j < CONFIG.ARENA_H; j += stripeW * 2) {
+        ctx.fillStyle = '#0a0d14';
+        ctx.fillRect(0, j, inX, stripeW);
+        ctx.fillRect(CONFIG.ARENA_W - inX, j, inX, stripeW);
+        ctx.fillStyle = '#2b2110';
+        ctx.fillRect(0, j + stripeW, inX, stripeW);
+        ctx.fillRect(CONFIG.ARENA_W - inX, j + stripeW, inX, stripeW);
+      }
+      ctx.restore();
+
+      // 5. Perimeter Laser / Reinforced Bulkhead Stroke
+      ctx.strokeStyle = CONFIG.COLOR_WALL;
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(inX, inY, inW, inH);
+
+      // Active Perimeter Energy Pulse Traveling Along Conduits
+      const pulseT = (nowMs * 0.001 * CONFIG.CONDUIT_PULSE_SPEED) % ((inW + inH) * 2);
+      let pulseX = inX;
+      let pulseY = inY;
+      if (pulseT < inW) {
+        pulseX = inX + pulseT;
+        pulseY = inY;
+      } else if (pulseT < inW + inH) {
+        pulseX = inX + inW;
+        pulseY = inY + (pulseT - inW);
+      } else if (pulseT < inW * 2 + inH) {
+        pulseX = inX + inW - (pulseT - (inW + inH));
+        pulseY = inY + inH;
+      } else {
+        pulseX = inX;
+        pulseY = inY + inH - (pulseT - (inW * 2 + inH));
+      }
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(pulseX, pulseY, 3, 0, Math.PI * 2);
+      ctx.fillStyle = '#4dd8e6';
+      ctx.shadowColor = '#4dd8e6';
+      ctx.shadowBlur = 8;
+      ctx.fill();
+      ctx.restore();
+
+      // Corner Heavy Pylons
+      const pylonSize = 8;
+      ctx.fillStyle = '#ffb63d';
+      ctx.fillRect(inX - pylonSize / 2, inY - pylonSize / 2, pylonSize, pylonSize);
+      ctx.fillRect(inX + inW - pylonSize / 2, inY - pylonSize / 2, pylonSize, pylonSize);
+      ctx.fillRect(inX - pylonSize / 2, inY + inH - pylonSize / 2, pylonSize, pylonSize);
+      ctx.fillRect(inX + inW - pylonSize / 2, inY + inH - pylonSize / 2, pylonSize, pylonSize);
+    }
+
+    // Render Thermal / Temporal Footprints
+    function renderFootprints(ctx) {
+      for (let i = 0; i < footprints.length; i++) {
+        const fp = footprints[i];
+        const alpha = (fp.life / fp.maxLife);
+        ctx.save();
+        ctx.translate(fp.x, fp.y);
+        ctx.rotate(fp.angle);
+
+        if (fp.isGhost) {
+          // Ethereal Cyan Ghost Echo Print
+          ctx.fillStyle = 'rgba(77, 216, 230, ' + (alpha * 0.28) + ')';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 4.5, 2.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Warm Biometric Courier Boot Sole
+          ctx.fillStyle = 'rgba(255, 182, 61, ' + (alpha * 0.35) + ')';
+          ctx.beginPath();
+          // Heel + Sole
+          ctx.ellipse(-2, 0, 2.2, 1.8, 0, 0, Math.PI * 2);
+          ctx.ellipse(2.5, 0, 3.2, 2.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    // Volumetric Dynamic Lighting Overlay
+    function renderLighting(ctx) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      // 1. Courier Dynamic Flashlight Cone / Radial Aura
+      if (state === 'playing') {
+        const lanternRadius = CONFIG.LANTERN_R * (isSprinting ? 1.15 : 1.0);
+        const grad = ctx.createRadialGradient(player.x, player.y, 4, player.x, player.y, lanternRadius);
+        grad.addColorStop(0, 'rgba(255, 235, 195, 0.24)');
+        grad.addColorStop(0.35, 'rgba(255, 182, 61, 0.12)');
+        grad.addColorStop(0.7, 'rgba(255, 182, 61, 0.04)');
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, lanternRadius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 2. Ghost Chrono-Distortion Auras
+      for (let i = 0; i < ghosts.length; i++) {
+        const g = ghosts[i];
+        const gRad = g.age >= CONFIG.GHOST_MATERIALIZE ? 65 : 42;
+        const gGrad = ctx.createRadialGradient(g.x, g.y, 2, g.x, g.y, gRad);
+        gGrad.addColorStop(0, 'rgba(77, 216, 230, 0.22)');
+        gGrad.addColorStop(0.6, 'rgba(77, 216, 230, 0.06)');
+        gGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+        ctx.fillStyle = gGrad;
+        ctx.beginPath();
+        ctx.arc(g.x, g.y, gRad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3. Parcel Energy Aura
+      if (parcel) {
+        const pGrad = ctx.createRadialGradient(parcel.x, parcel.y, 3, parcel.x, parcel.y, 75);
+        pGrad.addColorStop(0, 'rgba(255, 190, 70, 0.35)');
+        pGrad.addColorStop(0.5, 'rgba(255, 150, 40, 0.10)');
+        pGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+        ctx.fillStyle = pGrad;
+        ctx.beginPath();
+        ctx.arc(parcel.x, parcel.y, 75, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+
+      // Atmospheric Vignette (Vault Gloom around outer edges)
+      ctx.save();
+      const vig = ctx.createRadialGradient(
+        CONFIG.ARENA_W / 2, CONFIG.ARENA_H / 2, CONFIG.ARENA_H * 0.45,
+        CONFIG.ARENA_W / 2, CONFIG.ARENA_H / 2, CONFIG.ARENA_W * 0.65
+      );
+      vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      vig.addColorStop(1, 'rgba(0, 0, 0, 0.55)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, CONFIG.ARENA_W, CONFIG.ARENA_H);
+      ctx.restore();
+    }
+
+    // Render Floating Dust Particulates
+    function renderDust(ctx) {
+      ctx.save();
+      for (let i = 0; i < dustMotes.length; i++) {
+        const d = dustMotes[i];
+        // Brighter when near player lantern
+        const distP = Math.hypot(d.x - player.x, d.y - player.y);
+        const nearP = distP < CONFIG.LANTERN_R;
+        const alpha = nearP ? Math.min(0.85, d.alpha * 2.2) : d.alpha * 0.4;
+
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
+        ctx.fillStyle = nearP ? 'rgba(255, 230, 190, ' + alpha + ')' : 'rgba(100, 140, 190, ' + alpha + ')';
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Main Render Pipeline
+    function render(nowMs) {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // Screen Shake
+      if (shakeAmount > 0) {
+        const sx = (Math.random() * 2 - 1) * shakeAmount;
+        const sy = (Math.random() * 2 - 1) * shakeAmount;
+        ctx.translate(sx, sy);
+      }
+
+      // 1. Realistic Vault Background & Environment
+      renderEnvironment(ctx, nowMs);
+
+      // 2. Footsteps Trail
+      renderFootprints(ctx);
+
+      // 3. Dynamic Expanding Rings
+      for (let i = 0; i < rings.length; i++) {
+        const r = rings[i];
+        const prog = 1 - (r.life / r.maxLife);
+        const radius = r.r0 + (r.rMax - r.r0) * prog;
+        const alpha = Math.max(0, r.life / r.maxLife);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, radius, 0, Math.PI * 2);
+        ctx.strokeStyle = r.color;
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 4. Pickup Sparks
+      for (let i = 0; i < sparks.length; i++) {
+        const s = sparks[i];
+        const alpha = Math.max(0, s.life / s.maxLife);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 2, 0, Math.PI * 2);
+        ctx.fillStyle = s.color;
+        ctx.globalAlpha = alpha;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 5. Death Particles
+      for (let i = 0; i < deathParticles.length; i++) {
+        const p = deathParticles[i];
+        const alpha = Math.max(0, p.life / p.maxLife);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = alpha;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 6. Parcel (Pulsing Diamond with Holographic Rings)
+      if (parcel) {
+        const pulseScale = 1 + CONFIG.PARCEL_PULSE_AMP * Math.sin(nowMs / CONFIG.PARCEL_PULSE_PERIOD_MS);
+        const r = CONFIG.PARCEL_R * pulseScale;
+        ctx.save();
+        ctx.translate(parcel.x, parcel.y);
+
+        // Soft outer glow ring
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 4, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255, 182, 61, 0.35)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Secondary spinning orbital ring
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 7, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255, 182, 61, 0.15)';
+        ctx.setLineDash([4, 6]);
+        ctx.lineDashOffset = nowMs * 0.05;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // 45 deg Diamond Fill
+        ctx.rotate(Math.PI / 4);
+        ctx.beginPath();
+        ctx.rect(-r, -r, r * 2, r * 2);
+        ctx.fillStyle = '#ffb63d';
+        ctx.fill();
+        ctx.strokeStyle = '#f2ede3';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // 7. Ghosts Rendering
+      for (let i = 0; i < ghosts.length; i++) {
+        const g = ghosts[i];
+        const isLethal = g.age >= CONFIG.GHOST_MATERIALIZE;
+        if (!isLethal) {
+          const matProg = Math.min(1, g.age / CONFIG.GHOST_MATERIALIZE);
+          const coreAlpha = 0.15 + (0.45 - 0.15) * matProg;
+          // Core
+          ctx.beginPath();
+          ctx.arc(g.x, g.y, CONFIG.GHOST_R, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(77, 216, 230, ' + coreAlpha + ')';
+          ctx.fill();
+          // Rotating dashed outer ring (dash 6/6, offset -t*25)
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(g.x, g.y, CONFIG.GHOST_R + 4, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(77, 216, 230, 0.7)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([6, 6]);
+          ctx.lineDashOffset = -survivalTime * 25;
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          // Lethal Core & Outer Shield Ring
+          ctx.beginPath();
+          ctx.arc(g.x, g.y, CONFIG.GHOST_R, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(77, 216, 230, 0.88)';
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(g.x, g.y, CONFIG.GHOST_R + 3.5, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(77, 216, 230, 0.4)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+      }
+
+      // 8. Player Motion Trail & Biometric Body
+      if (state === 'playing') {
+        for (let i = 0; i < playerTrail.length; i++) {
+          const pt = playerTrail[i];
+          const progress = (i + 1) / playerTrail.length;
+          const alpha = 0.25 * progress;
+          const radius = Math.max(1, CONFIG.PLAYER_R * progress);
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(242, 237, 227, ' + alpha + ')';
+          ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, CONFIG.PLAYER_R, 0, Math.PI * 2);
+        ctx.fillStyle = CONFIG.PLAYER_COLOR;
+        ctx.fill();
+        ctx.strokeStyle = CONFIG.PLAYER_RING;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+
+      // 9. Volumetric Dynamic Lighting & Dust Overlay
+      renderLighting(ctx);
+      renderDust(ctx);
+
+      // 10. In-World Floating Action Text
+      for (let i = 0; i < floatingTexts.length; i++) {
+        const ft = floatingTexts[i];
+        const alpha = ft.life / ft.maxLife;
+        ctx.save();
+        ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.letterSpacing = '0.15em';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = ft.color;
+        ctx.globalAlpha = alpha;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+
+      // 11. Comprehensive Canvas HUD
+      const hudLeft = CONFIG.WALL_INSET + 18;
+      const hudTop = CONFIG.WALL_INSET + 24;
+
+      // Top-Left: PARCELS n
+      ctx.font = '700 13px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.letterSpacing = '0.12em';
+      ctx.fillStyle = '#ffb63d';
+      ctx.textAlign = 'left';
+      ctx.fillText('PARCELS ' + parcelsCollected, hudLeft, hudTop);
+
+      // HUD Echo Bar: 92x5 px fills cyan as next spawn approaches
+      const echoBarY = hudTop + 9;
+      const echoProg = Math.max(0, Math.min(1, 1 - (ghostCountdown / CONFIG.GHOST_INTERVAL)));
+      ctx.fillStyle = '#1c2431';
+      ctx.fillRect(hudLeft, echoBarY, 92, 5);
+      ctx.fillStyle = '#4dd8e6';
+      ctx.fillRect(hudLeft, echoBarY, 92 * echoProg, 5);
+
+      // Stamina Bar: 92x5 px
+      if (CONFIG.SPRINT_ENABLED) {
+        const stamBarY = echoBarY + 9;
+        const stamProg = Math.max(0, Math.min(1, sprintStamina / CONFIG.SPRINT_STAMINA_MAX));
+        ctx.fillStyle = '#1c2431';
+        ctx.fillRect(hudLeft, stamBarY, 92, 5);
+        ctx.fillStyle = isSprintLockedOut ? 'rgba(255, 182, 61, 0.35)' : '#ffb63d';
+        ctx.fillRect(hudLeft, stamBarY, 92 * stamProg, 5);
+      }
+
+      // Top-Left Stats Subtitle: GHOSTS ACTIVE
+      ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = '#4dd8e6';
+      ctx.fillText('GHOSTS ' + ghosts.length + '  |  ECHO IN ' + Math.max(0, ghostCountdown).toFixed(1) + 'S', hudLeft, echoBarY + 24);
+
+      // Top-Right: TIME 00.0 & DISTANCE
+      let timeSec = survivalTime.toFixed(1);
+      if (survivalTime < 10) timeSec = '0' + timeSec;
+      ctx.font = '700 13px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = '#f2ede3';
+      ctx.textAlign = 'right';
+      ctx.fillText('TIME ' + timeSec, CONFIG.ARENA_W - CONFIG.WALL_INSET - 18, hudTop);
+
+      const currentMeters = Math.round(distanceTraveledPx / 40);
+      ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = activeNearMissFlash > 0 ? '#4dd8e6' : '#92a4ba';
+      ctx.fillText('DIST ' + currentMeters + 'M  |  MISSES ' + nearMissCount, CONFIG.ARENA_W - CONFIG.WALL_INSET - 18, hudTop + 14);
+
+      // Movement Hint (fades over HINT_FADE_TIME)
+      if (survivalTime < CONFIG.HINT_FADE_TIME && state === 'playing') {
+        const hintAlpha = Math.max(0, 1 - (survivalTime / CONFIG.HINT_FADE_TIME));
+        ctx.save();
+        ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = 'rgba(242, 237, 227, ' + (hintAlpha * 0.75) + ')';
+        ctx.textAlign = 'center';
+        ctx.fillText('WASD / ARROWS \u2014 MOVE \u00B7 SHIFT \u2014 SPRINT', CONFIG.ARENA_W / 2, CONFIG.ARENA_H - CONFIG.WALL_INSET - 14);
+        ctx.restore();
+      }
+
+      // Mute indicator: bottom-right
+      if (isMuted) {
+        ctx.save();
+        ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = 'rgba(255, 182, 61, 0.75)';
+        ctx.textAlign = 'right';
+        ctx.fillText('SOUND OFF (M)', CONFIG.ARENA_W - CONFIG.WALL_INSET - 18, CONFIG.ARENA_H - CONFIG.WALL_INSET - 14);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    // Engine Loop
+    function loop(timestamp) {
+      const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+      lastTime = timestamp;
+
+      update(dt);
+      render(timestamp);
+
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(function (timestamp) {
+      lastTime = timestamp;
+      requestAnimationFrame(loop);
+    });
+
+  })();
+  </script>
+</body>
+</html>
